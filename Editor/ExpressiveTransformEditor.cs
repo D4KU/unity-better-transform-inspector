@@ -221,14 +221,18 @@ namespace BetterTransformInspector
             // Create Undo step before manipulating Transforms
             Undo.RecordObjects(targets, "Set Transform");
 
-            // Sort a copy of the targets by their real hierarchy position to correctly calculate 'i'
-            var sortedTargets = targets.Cast<Transform>().ToList();
-            sortedTargets.Sort(CompareHierarchy);
+            // Sort a copy of the targets by their real hierarchy position to
+            // correctly calculate 'i'
+            var tToI = targets
+                .Cast<Transform>()
+                .OrderBy(t => t, Comparer<Transform>.Create(CompareHierarchy))
+                .Select((t, i) => (t, i))
+                .ToDictionary(x => x.t, x => x.i);
 
             for (selectionIndex = 0; selectionIndex < targets.Length; selectionIndex++)
             {
                 Transform t = Current;
-                hierarchyIndex = sortedTargets.IndexOf(t);
+                hierarchyIndex = tToI[t];
 
                 // Update the changed coordinate with the evaluated value and
                 // set the vector
