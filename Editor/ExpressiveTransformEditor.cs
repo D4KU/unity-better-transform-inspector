@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEditor;
+using UnityEngine.SceneManagement;
 using SimpleExpressionEngine;
 using System.Collections.Generic;
 using System.Linq;
@@ -252,6 +253,12 @@ namespace BetterTransformInspector
             if (a == b)
                 return 0;
 
+            // Sibling indices are only comparable within the same scene
+            Scene sceneA = a.gameObject.scene;
+            Scene sceneB = b.gameObject.scene;
+            if (sceneA != sceneB)
+                return GetSceneOrder(sceneA).CompareTo(GetSceneOrder(sceneB));
+
             // Optimization for siblings
             if (a.parent == b.parent)
                 return a.GetSiblingIndex().CompareTo(b.GetSiblingIndex());
@@ -279,6 +286,23 @@ namespace BetterTransformInspector
 
             // If one path is fully contained within the other, the shorter path (the parent) comes first
             return pathA.Count.CompareTo(pathB.Count);
+        }
+
+        /// <summary>
+        /// Return the rank of a scene based on its visual order in the
+        /// hierarchy
+        /// </summary>
+        private static int GetSceneOrder(Scene scene)
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                if (SceneManager.GetSceneAt(i) == scene)
+                    return i;
+            }
+
+            // Scenes unknown to the SceneManager, like DontDestroyOnLoad, are
+            // shown last
+            return int.MaxValue;
         }
 
         /// <summary>
